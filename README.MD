@@ -7,7 +7,7 @@
 Research smarter. Analyze deeper. Generate professional reports automatically.
 
 <p>
-  <strong>Built with LangGraph · FastAPI · React · OpenRouter · Tavily</strong>
+<strong>Built with LangGraph · FastAPI · React · OpenRouter · Tavily</strong>
 </p>
 
 <br>
@@ -46,7 +46,7 @@ Research smarter. Analyze deeper. Generate professional reports automatically.
 - [Application Screenshots](#️-application-screenshots)
 - [System Architecture](#️-system-architecture)
 - [How It Works](#-how-it-works)
-- [Website Research](#-website-research--source-explorer)
+- [Website Research and Source Explorer](#-website-research--source-explorer)
 - [Report Generation](#-report-generation)
 - [Technology Stack](#️-technology-stack)
 - [Project Structure](#-project-structure)
@@ -54,7 +54,7 @@ Research smarter. Analyze deeper. Generate professional reports automatically.
 - [API Endpoints](#-api-endpoints)
 - [Database](#️-database)
 - [Deployment Architecture](#️-deployment-architecture)
-- [Security](#-security)
+- [Security](#-security--configuration)
 - [Future Improvements](#-future-improvements)
 - [Learning Outcomes](#-learning-outcomes)
 - [Author](#-author)
@@ -74,7 +74,7 @@ Users can perform two types of research:
 1. **Topic-Based Research:** Enter a research topic and collect relevant information from the web.
 2. **Website-Based Research:** Provide a website URL and analyze its extracted content.
 
-The system processes the collected information through multiple AI stages and generates structured research reports that users can download in PDF and Microsoft Word formats.
+The system processes collected information through multiple AI stages and generates structured research reports that users can download in PDF and Microsoft Word formats.
 
 The application includes a modern React interface, a FastAPI backend, real-time workflow progress, research history, and a source explorer.
 
@@ -95,12 +95,14 @@ The project demonstrates how multiple specialized AI agents can work together to
 <td width="50%">
 
 ### 🤖 Multi-Agent Architecture
+
 Five specialized AI agents collaborate through a LangGraph workflow.
 
 </td>
 <td width="50%">
 
 ### 🔎 Automated Web Research
+
 Retrieves relevant information and research sources using Tavily.
 
 </td>
@@ -109,12 +111,14 @@ Retrieves relevant information and research sources using Tavily.
 <td>
 
 ### 🧠 AI-Powered Analysis
+
 Processes collected information and identifies important findings.
 
 </td>
 <td>
 
 ### ✅ Fact Checking
+
 Includes a dedicated stage to review research findings and their consistency.
 
 </td>
@@ -123,12 +127,14 @@ Includes a dedicated stage to review research findings and their consistency.
 <td>
 
 ### 🌐 Website Research
+
 Accepts website URLs, crawls pages, and extracts relevant content.
 
 </td>
 <td>
 
 ### ⚡ Real-Time Progress
+
 Streams research workflow updates using Server-Sent Events (SSE).
 
 </td>
@@ -137,12 +143,14 @@ Streams research workflow updates using Server-Sent Events (SSE).
 <td>
 
 ### 📄 PDF Report Generation
+
 Creates downloadable research reports in PDF format.
 
 </td>
 <td>
 
 ### 📝 Word Report Generation
+
 Generates editable Microsoft Word documents in DOCX format.
 
 </td>
@@ -151,12 +159,14 @@ Generates editable Microsoft Word documents in DOCX format.
 <td>
 
 ### 🗄️ Research History
+
 Stores and retrieves previous research records using SQLite.
 
 </td>
 <td>
 
 ### 📚 Source Explorer
+
 Displays collected website pages, source URLs, and extracted word counts.
 
 </td>
@@ -165,12 +175,14 @@ Displays collected website pages, source URLs, and extracted word counts.
 <td>
 
 ### 📥 Historical Downloads
+
 Allows users to access and download previously generated reports.
 
 </td>
 <td>
 
 ### 🎨 Modern Interface
+
 Provides a React-based research workspace with an organized user experience.
 
 </td>
@@ -186,17 +198,17 @@ The application is deployed using separate frontend and backend services.
 | Component | Platform | Access |
 |---|---|---|
 | Frontend | Vercel | [Open Application](https://multi-agent-ai-research-system-delta.vercel.app/) |
-| Backend | Render | [Backend API](https://multi-agent-ai-research-system-6u6z.onrender.com) |
+| Backend | Render | [Backend API](https://multi-agent-ai-research-system-6u6z.onrender.com/) |
 | API Documentation | FastAPI Swagger | [View API Docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs) |
 | Health Check | Render | [Check Backend Status](https://multi-agent-ai-research-system-6u6z.onrender.com/health) |
 
-**Deployment note:** The backend currently uses the Render Free service. After inactivity, the service may sleep and the first request can take additional time while it starts.
+**Deployment Note:** The backend currently uses the Render Free service. After inactivity, the service may sleep and the first request can take additional time while it starts.
 
 ---
 
 ## 🖥️ Application Screenshots
 
-The following screenshots demonstrate the major components of the application.
+The following screenshots demonstrate the major components and functionalities of the application.
 
 ### 1. Main Dashboard
 
@@ -232,28 +244,49 @@ Demonstrates website-based research and extracted source information.
 
 ## 🏗️ System Architecture
 
-The application follows a frontend-backend architecture with LangGraph coordinating the AI research workflow.
+The application follows a modular frontend-backend architecture, with LangGraph coordinating specialized AI agents to automate the research workflow.
+
+### Architecture Diagram
 
 ```mermaid
 flowchart TD
-    A["User"] --> B["React Frontend"]
-    B --> C["FastAPI Backend"]
-    C --> D["LangGraph Workflow"]
+    U["User"] --> FE["React 19 Frontend"]
 
-    D --> E["Research Agent"]
-    E --> F["Analysis Agent"]
-    F --> G["Fact-Checking Agent"]
-    G --> H["Summarization Agent"]
-    H --> I["Report Generation"]
+    FE --> API["FastAPI Backend"]
 
-    I --> J["PDF Report"]
-    I --> K["Word Report"]
+    API --> LG["LangGraph Workflow"]
 
-    C --> L["SQLite Database"]
-    L --> M["Research History"]
+    LG --> RR["Topic-Based Research"]
+    LG --> WR["Website-Based Research"]
 
-    D --> N["OpenRouter"]
-    E --> O["Tavily Search"]
+    RR --> RA["Research Agent"]
+    WR --> WC["Website Crawler"]
+
+    RA --> TV["Tavily Search API"]
+    RA --> OR["OpenRouter LLM"]
+
+    WC --> EX["Content Extraction"]
+
+    TV --> AA["Analysis Agent"]
+    OR --> AA
+    EX --> AA
+
+    AA --> FC["Fact-Checking Agent"]
+
+    FC --> SA["Summarization Agent"]
+
+    SA --> RG["Report Generation"]
+
+    RG --> PDF["PDF Report"]
+    RG --> DOCX["DOCX Report"]
+
+    API --> DB[("SQLite Database")]
+
+    PDF --> FE
+    DOCX --> FE
+
+    DB --> RH["Research History"]
+    RH --> FE
 ```
 
 ### Architecture Components
@@ -263,9 +296,14 @@ flowchart TD
 | React Frontend | Provides the user interface |
 | FastAPI Backend | Handles API requests and application logic |
 | LangGraph | Coordinates the multi-agent workflow |
+| Research Agent | Collects relevant web information |
+| Website Crawler | Collects and extracts website content |
+| Analysis Agent | Processes research findings |
+| Fact-Checking Agent | Reviews research consistency |
+| Summarization Agent | Creates structured summaries |
+| Report Generation | Produces PDF and DOCX reports |
 | OpenRouter | Provides access to large language models |
 | Tavily | Retrieves web research information |
-| Website Crawler | Collects and extracts website content |
 | SQLite | Stores research history |
 | ReportLab | Generates PDF documents |
 | python-docx | Generates Word documents |
@@ -274,7 +312,7 @@ flowchart TD
 
 ## ⚙️ How It Works
 
-The platform uses five specialized AI agents coordinated through a sequential LangGraph workflow.
+The platform uses five specialized AI agents coordinated through a LangGraph workflow.
 
 ### 🤖 The Five AI Agents
 
@@ -299,7 +337,7 @@ The platform uses five specialized AI agents coordinated through a sequential La
 #### 4. Summarization Agent
 
 - Converts analyzed information into structured summaries.
-- Organizes the findings into readable sections.
+- Organizes findings into readable sections.
 - Prepares content for report generation.
 
 #### 5. Report Generation Agent
@@ -308,41 +346,16 @@ The platform uses five specialized AI agents coordinated through a sequential La
 - Creates downloadable PDF documents.
 - Creates editable Word documents.
 
-### 🔄 Multi-Agent Workflow
-
-```mermaid
-flowchart TD
-    A["User Research Request"]
-    B["Research Agent"]
-    C["Analysis Agent"]
-    D["Fact-Checking Agent"]
-    E["Summarization Agent"]
-    F["Report Generation Agent"]
-    G["PDF Report"]
-    H["DOCX Report"]
-    I["Research History"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    F --> H
-    G --> I
-    H --> I
-```
-
-### Workflow Explanation
+### 🔄 Research Workflow
 
 1. The user submits a research topic or website URL.
 2. The React frontend sends the request to FastAPI.
 3. LangGraph coordinates the research workflow.
-4. The Research Agent collects relevant information.
-5. The Analysis Agent processes the collected content.
+4. The Research Agent or Website Crawler collects relevant content.
+5. The Analysis Agent processes the collected information.
 6. The Fact-Checking Agent reviews the findings.
 7. The Summarization Agent prepares structured content.
-8. The Report Generation Agent creates PDF and DOCX documents.
+8. The Report Generation stage creates PDF and DOCX documents.
 9. Research information is stored in SQLite.
 10. Users can access and download generated reports.
 
@@ -358,22 +371,13 @@ Users can provide a website address, allowing the system to collect and process 
 
 ```mermaid
 flowchart TD
-    A["Website URL"]
-    B["Website Crawler"]
-    C["Page Collection"]
-    D["Content Extraction"]
-    E["Research Analysis"]
-    F["Fact Checking"]
-    G["Summarization"]
-    H["PDF / DOCX Reports"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G --> H
+    A["Website URL"] --> B["Website Crawler"]
+    B --> C["Page Collection"]
+    C --> D["Content Extraction"]
+    D --> E["Research Analysis"]
+    E --> F["Fact Checking"]
+    F --> G["Summarization"]
+    G --> H["PDF / DOCX Reports"]
 ```
 
 ### 📚 Source Explorer
@@ -702,45 +706,37 @@ Research-related information includes:
 
 The database is initialized by the backend application.
 
-**Deployment limitation:** The current Render Free deployment uses local SQLite and filesystem storage. Data stored on an ephemeral instance may not persist across restarts or redeployments. Persistent cloud storage or a managed database is a potential future improvement.
+**Deployment Limitation:** The current Render Free deployment uses local SQLite and filesystem storage. Data stored on an ephemeral instance may not persist across restarts or redeployments. Persistent cloud storage or a managed database is a potential future improvement.
 
 ---
 
 ## ☁️ Deployment Architecture
 
-The application is deployed using separate frontend and backend services.
+The application uses separate cloud services for frontend hosting and backend execution.
 
 ```mermaid
 flowchart TD
-    A["User Browser"]
-    B["Vercel Frontend"]
-    C["Render Backend"]
-    D["FastAPI Application"]
-    E["LangGraph Workflow"]
-    F["OpenRouter"]
-    G["Tavily API"]
-    H["SQLite Database"]
-    I["PDF / DOCX Generation"]
+    A["User Browser"] --> B["Vercel Frontend"]
+    B --> C["Render Backend"]
+    C --> D["FastAPI Application"]
+    D --> E["LangGraph Workflow"]
 
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    E --> G
-    D --> H
-    D --> I
-    I --> B
+    E --> F["OpenRouter"]
+    E --> G["Tavily API"]
+
+    D --> H[("SQLite Database")]
+    D --> I["PDF / DOCX Generation"]
+
+    I --> C
+    C --> B
+    B --> A
 ```
 
-### Deployment Services
+**Deployment Platforms:**
 
-| Component | Platform | Access |
-|---|---|---|
-| Frontend | Vercel | [Open Application](https://multi-agent-ai-research-system-delta.vercel.app/) |
-| Backend | Render | [Backend API](https://multi-agent-ai-research-system-6u6z.onrender.com) |
-| API Documentation | FastAPI Swagger | [View API Docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs) |
-| Health Check | Render | [Check Backend](https://multi-agent-ai-research-system-6u6z.onrender.com/health) |
+- Frontend: Vercel
+- Backend: Render
+- API Documentation: FastAPI Swagger
 
 ---
 
@@ -808,12 +804,6 @@ This project demonstrates practical implementation of:
 **Project Repository**
 
 [Multi-Agent AI Research System](https://github.com/sekar-rgb/Multi-Agent-AI-Research-System)
-
-<br>
-
-**🤖 Multi-Agent AI Research System**
-
-*Automating research through intelligent AI agents.*
 
 <br>
 
