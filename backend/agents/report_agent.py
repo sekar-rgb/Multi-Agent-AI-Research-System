@@ -1,16 +1,15 @@
-
 from pathlib import Path
 from datetime import datetime
 from uuid import uuid4
 from xml.sax.saxutils import escape
 from urllib.parse import urlparse
-import re
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.units import inch
+
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
@@ -41,40 +40,121 @@ class ReportGenerationAgent:
         self.create_styles()
 
     # --------------------------------------------------
-    # FONT REGISTRATION
+    # PORTABLE FONT REGISTRATION
     # --------------------------------------------------
 
     def register_fonts(self):
 
-        font_dir = Path("C:/Windows/Fonts")
+        registered = pdfmetrics.getRegisteredFontNames()
 
-        font_files = {
-            "TimesNewRoman": font_dir / "times.ttf",
-            "TimesNewRoman-Bold": font_dir / "timesbd.ttf",
-            "TimesNewRoman-Italic": font_dir / "timesi.ttf",
-            "TimesNewRoman-BoldItalic": font_dir / "timesbi.ttf"
+        # Default built-in ReportLab Times fonts.
+        font_mapping = {
+            "TimesNewRoman": "Times-Roman",
+            "TimesNewRoman-Bold": "Times-Bold",
+            "TimesNewRoman-Italic": "Times-Italic",
+            "TimesNewRoman-BoldItalic": "Times-BoldItalic"
         }
 
-        for name, path in font_files.items():
+        # Possible font directories.
+        possible_font_dirs = [
 
-            if not path.exists():
-                raise FileNotFoundError(
-                    f"Font not found: {path}"
-                )
+            # Windows
+            Path("C:/Windows/Fonts"),
 
-            if name not in pdfmetrics.getRegisteredFontNames():
+            # Linux
+            Path("/usr/share/fonts/truetype/msttcorefonts"),
+            Path("/usr/share/fonts/truetype/msttcorefonts"),
 
-                pdfmetrics.registerFont(
-                    TTFont(name, str(path))
-                )
+            # Project bundled fonts
+            BASE_DIR / "fonts",
+            BASE_DIR / "backend" / "fonts",
+            BASE_DIR / "backend" / "agents" / "fonts"
+        ]
+
+        font_files = {
+            "TimesNewRoman": "times.ttf",
+            "TimesNewRoman-Bold": "timesbd.ttf",
+            "TimesNewRoman-Italic": "timesi.ttf",
+            "TimesNewRoman-BoldItalic": "timesbi.ttf"
+        }
+
+        found_all_fonts = True
+
+        for font_name, filename in font_files.items():
+
+            font_path = None
+
+            for font_dir in possible_font_dirs:
+
+                candidate = font_dir / filename
+
+                if candidate.exists():
+
+                    font_path = candidate
+                    break
+
+            if font_path:
+
+                if font_name not in registered:
+
+                    try:
+
+                        pdfmetrics.registerFont(
+                            TTFont(
+                                font_name,
+                                str(font_path)
+                            )
+                        )
+
+                        print(
+                            f"Registered font: {font_name}"
+                        )
+
+                    except Exception as error:
+
+                        print(
+                            f"Font registration failed: {error}"
+                        )
+
+                        found_all_fonts = False
+
+                font_mapping[font_name] = font_name
+
+            else:
+
+                found_all_fonts = False
+
+        # If any font is missing, use built-in Times fonts
+        # for consistent cross-platform PDF generation.
+
+        if not found_all_fonts:
+
+            print(
+                "Custom Times New Roman fonts unavailable."
+            )
+
+            print(
+                "Using ReportLab built-in Times fonts."
+            )
+
+            font_mapping = {
+                "TimesNewRoman": "Times-Roman",
+                "TimesNewRoman-Bold": "Times-Bold",
+                "TimesNewRoman-Italic": "Times-Italic",
+                "TimesNewRoman-BoldItalic": "Times-BoldItalic"
+            }
+
+        self.fonts = font_mapping
 
         pdfmetrics.registerFontFamily(
             "TimesNewRoman",
-            normal="TimesNewRoman",
-            bold="TimesNewRoman-Bold",
-            italic="TimesNewRoman-Italic",
-            boldItalic="TimesNewRoman-BoldItalic"
+            normal=self.fonts["TimesNewRoman"],
+            bold=self.fonts["TimesNewRoman-Bold"],
+            italic=self.fonts["TimesNewRoman-Italic"],
+            boldItalic=self.fonts["TimesNewRoman-BoldItalic"]
         )
+
+        print("PDF fonts initialized successfully.")
 
     # --------------------------------------------------
     # PDF STYLES
@@ -85,9 +165,12 @@ class ReportGenerationAgent:
         navy = colors.HexColor("#17365D")
         dark = colors.HexColor("#222222")
 
+        normal_font = self.fonts["TimesNewRoman"]
+        bold_font = self.fonts["TimesNewRoman-Bold"]
+
         self.cover_title = ParagraphStyle(
             "CoverTitle",
-            fontName="TimesNewRoman-Bold",
+            fontName=bold_font,
             fontSize=24,
             leading=32,
             alignment=TA_CENTER,
@@ -97,7 +180,7 @@ class ReportGenerationAgent:
 
         self.page_title = ParagraphStyle(
             "PageTitle",
-            fontName="TimesNewRoman-Bold",
+            fontName=bold_font,
             fontSize=17,
             leading=23,
             alignment=TA_LEFT,
@@ -109,7 +192,7 @@ class ReportGenerationAgent:
 
         self.heading = ParagraphStyle(
             "Heading",
-            fontName="TimesNewRoman-Bold",
+            fontName=bold_font,
             fontSize=14,
             leading=20,
             textColor=navy,
@@ -120,7 +203,7 @@ class ReportGenerationAgent:
 
         self.subheading = ParagraphStyle(
             "SubHeading",
-            fontName="TimesNewRoman-Bold",
+            fontName=bold_font,
             fontSize=12,
             leading=17,
             textColor=dark,
@@ -131,7 +214,7 @@ class ReportGenerationAgent:
 
         self.body = ParagraphStyle(
             "Body",
-            fontName="TimesNewRoman",
+            fontName=normal_font,
             fontSize=12,
             leading=18,
             alignment=TA_JUSTIFY,
@@ -150,7 +233,7 @@ class ReportGenerationAgent:
 
         self.source = ParagraphStyle(
             "Source",
-            fontName="TimesNewRoman",
+            fontName=normal_font,
             fontSize=10.5,
             leading=15,
             alignment=TA_LEFT,
@@ -161,7 +244,7 @@ class ReportGenerationAgent:
 
         self.cover_info = ParagraphStyle(
             "CoverInfo",
-            fontName="TimesNewRoman",
+            fontName=normal_font,
             fontSize=13,
             leading=21,
             alignment=TA_CENTER,
@@ -171,7 +254,7 @@ class ReportGenerationAgent:
 
         self.toc_style = ParagraphStyle(
             "TOC",
-            fontName="TimesNewRoman",
+            fontName=normal_font,
             fontSize=12,
             leading=25,
             textColor=dark,
@@ -188,10 +271,10 @@ class ReportGenerationAgent:
 
         width, height = A4
 
-        # Outer border
         canvas.setStrokeColor(
             colors.HexColor("#17365D")
         )
+
         canvas.setLineWidth(1.2)
 
         canvas.rect(
@@ -201,10 +284,10 @@ class ReportGenerationAgent:
             height - 56
         )
 
-        # Inner border
         canvas.setStrokeColor(
             colors.HexColor("#AAB7C4")
         )
+
         canvas.setLineWidth(0.4)
 
         canvas.rect(
@@ -215,10 +298,11 @@ class ReportGenerationAgent:
         )
 
         # Header
+
         if document.page > 1:
 
             canvas.setFont(
-                "TimesNewRoman",
+                self.fonts["TimesNewRoman"],
                 9
             )
 
@@ -233,6 +317,7 @@ class ReportGenerationAgent:
             )
 
         # Footer
+
         canvas.setStrokeColor(
             colors.HexColor("#CCCCCC")
         )
@@ -245,7 +330,7 @@ class ReportGenerationAgent:
         )
 
         canvas.setFont(
-            "TimesNewRoman",
+            self.fonts["TimesNewRoman"],
             10
         )
 
@@ -300,9 +385,16 @@ class ReportGenerationAgent:
 
             if stripped.startswith("#"):
 
-                heading = stripped.lstrip("#").strip().lower()
+                heading = (
+                    stripped.lstrip("#")
+                    .strip()
+                    .lower()
+                )
 
-                if any(word in heading for word in keywords):
+                if any(
+                    word in heading
+                    for word in keywords
+                ):
 
                     capturing = True
                     sections.append(line)
@@ -318,7 +410,7 @@ class ReportGenerationAgent:
         return "\n".join(sections).strip()
 
     # --------------------------------------------------
-    # SPLIT ANALYSIS INTO TWO PARTS
+    # SPLIT ANALYSIS
     # --------------------------------------------------
 
     def split_analysis(self, analysis):
@@ -333,10 +425,12 @@ class ReportGenerationAgent:
 
         midpoint = len(lines) // 2
 
-        # Try to split near a blank line
         split_index = midpoint
 
-        for index in range(midpoint, min(midpoint + 15, len(lines))):
+        for index in range(
+            midpoint,
+            min(midpoint + 15, len(lines))
+        ):
 
             if not lines[index].strip():
 
@@ -354,23 +448,29 @@ class ReportGenerationAgent:
         return first_part, second_part
 
     # --------------------------------------------------
-    # ADD MARKDOWN CONTENT
+    # ADD TEXT
     # --------------------------------------------------
 
     def add_text(self, story, text):
 
         if text is None or text == "":
+
             story.append(
                 Paragraph(
                     "No information was provided for this section.",
                     self.body
                 )
             )
+
             return
 
         if isinstance(text, dict):
 
-            self.add_structured_data(story, text)
+            self.add_structured_data(
+                story,
+                text
+            )
+
             return
 
         text = str(text)
@@ -384,12 +484,16 @@ class ReportGenerationAgent:
                 story.append(
                     Spacer(1, 5)
                 )
+
                 continue
 
             # Markdown headings
+
             if line.startswith("#"):
 
-                heading_text = line.lstrip("#").strip()
+                heading_text = (
+                    line.lstrip("#").strip()
+                )
 
                 if heading_text:
 
@@ -401,6 +505,7 @@ class ReportGenerationAgent:
                     )
 
             # Bullet points
+
             elif line.startswith(("- ", "* ", "• ")):
 
                 content = line[2:].strip()
@@ -413,6 +518,7 @@ class ReportGenerationAgent:
                 )
 
             # Numbered lists
+
             elif (
                 len(line) > 2
                 and line[0].isdigit()
@@ -427,6 +533,7 @@ class ReportGenerationAgent:
                 )
 
             # Bold labels
+
             elif line.startswith("**") and line.endswith("**"):
 
                 label = line.strip("*").strip()
@@ -458,7 +565,9 @@ class ReportGenerationAgent:
             story.append(
                 Paragraph(
                     escape(
-                        str(key).replace("_", " ").title()
+                        str(key).replace(
+                            "_", " "
+                        ).title()
                     ),
                     self.subheading
                 )
@@ -501,7 +610,7 @@ class ReportGenerationAgent:
                 )
 
     # --------------------------------------------------
-    # ADD PAGE TITLE
+    # PAGE TITLE
     # --------------------------------------------------
 
     def add_page_title(self, story, title):
@@ -525,6 +634,7 @@ class ReportGenerationAgent:
                 story,
                 "No research sources were provided."
             )
+
             return
 
         for index, result in enumerate(
@@ -536,7 +646,12 @@ class ReportGenerationAgent:
                 continue
 
             title = escape(
-                str(result.get("title", "Untitled Source"))
+                str(
+                    result.get(
+                        "title",
+                        "Untitled Source"
+                    )
+                )
             )
 
             url = str(
@@ -562,7 +677,10 @@ class ReportGenerationAgent:
 
                     safe_url = escape(
                         url,
-                        {'"': "&quot;", "'": "&#x27;"}
+                        {
+                            '"': "&quot;",
+                            "'": "&#x27;"
+                        }
                     )
 
                     source_elements.append(
@@ -613,10 +731,16 @@ class ReportGenerationAgent:
     ):
 
         if not topic:
-            raise ValueError("Research topic cannot be empty.")
+
+            raise ValueError(
+                "Research topic cannot be empty."
+            )
 
         if not isinstance(research_results, list):
-            raise ValueError("Research results must be a list.")
+
+            raise ValueError(
+                "Research results must be a list."
+            )
 
         timestamp = datetime.now().strftime(
             "%Y%m%d_%H%M%S"
@@ -630,7 +754,9 @@ class ReportGenerationAgent:
 
         file_path = REPORT_DIR / filename
 
-        print("\nGenerating 10-Page Research Report...")
+        print(
+            "\nGenerating Research Report..."
+        )
 
         document = SimpleDocTemplate(
             str(file_path),
@@ -646,10 +772,11 @@ class ReportGenerationAgent:
 
         story = []
 
-        # Extract sections from summary
+        # Extract sections
+
         overview = self.extract_section(
             summary,
-            ["research overview", "research overview"]
+            ["research overview"]
         )
 
         findings = self.extract_section(
@@ -659,7 +786,10 @@ class ReportGenerationAgent:
 
         trends = self.extract_section(
             summary,
-            ["technology trends", "important technology trends"]
+            [
+                "technology trends",
+                "important technology trends"
+            ]
         )
 
         uncertain = self.extract_section(
@@ -674,16 +804,22 @@ class ReportGenerationAgent:
 
         limitations = self.extract_section(
             summary,
-            ["research limitations", "limitations"]
+            [
+                "research limitations",
+                "limitations"
+            ]
         )
 
         conclusion = self.extract_section(
             summary,
-            ["final conclusion", "conclusion"]
+            [
+                "final conclusion",
+                "conclusion"
+            ]
         )
 
-        analysis_part_1, analysis_part_2 = self.split_analysis(
-            analysis
+        analysis_part_1, analysis_part_2 = (
+            self.split_analysis(analysis)
         )
 
         # --------------------------------------------------
@@ -844,19 +980,10 @@ class ReportGenerationAgent:
             "EXECUTIVE SUMMARY AND RESEARCH OVERVIEW"
         )
 
-        if overview:
-
-            self.add_text(
-                story,
-                overview
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                summary
-            )
+        self.add_text(
+            story,
+            overview if overview else summary
+        )
 
         story.append(PageBreak())
 
@@ -876,20 +1003,11 @@ class ReportGenerationAgent:
             )
         )
 
-        if findings:
-
-            self.add_text(
-                story,
-                findings
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "Key findings were not separately identified "
-                "in the generated summary."
-            )
+        self.add_text(
+            story,
+            findings if findings else
+            "Key findings were not separately identified."
+        )
 
         story.append(
             Spacer(1, 15)
@@ -902,25 +1020,16 @@ class ReportGenerationAgent:
             )
         )
 
-        if trends:
-
-            self.add_text(
-                story,
-                trends
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "No separate technology trends were identified "
-                "in the supplied summary."
-            )
+        self.add_text(
+            story,
+            trends if trends else
+            "No separate technology trends were identified."
+        )
 
         story.append(PageBreak())
 
         # --------------------------------------------------
-        # PAGE 5 - DETAILED ANALYSIS PART 1
+        # PAGE 5 - ANALYSIS PART 1
         # --------------------------------------------------
 
         self.add_page_title(
@@ -936,7 +1045,7 @@ class ReportGenerationAgent:
         story.append(PageBreak())
 
         # --------------------------------------------------
-        # PAGE 6 - DETAILED ANALYSIS PART 2
+        # PAGE 6 - ANALYSIS PART 2
         # --------------------------------------------------
 
         self.add_page_title(
@@ -968,7 +1077,7 @@ class ReportGenerationAgent:
         story.append(PageBreak())
 
         # --------------------------------------------------
-        # PAGE 8 - LIMITATIONS AND UNCERTAINTY
+        # PAGE 8 - LIMITATIONS
         # --------------------------------------------------
 
         self.add_page_title(
@@ -983,19 +1092,11 @@ class ReportGenerationAgent:
             )
         )
 
-        if uncertain:
-
-            self.add_text(
-                story,
-                uncertain
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "No separate uncertainty section was provided."
-            )
+        self.add_text(
+            story,
+            uncertain if uncertain else
+            "No separate uncertainty section was provided."
+        )
 
         story.append(
             Spacer(1, 12)
@@ -1008,20 +1109,11 @@ class ReportGenerationAgent:
             )
         )
 
-        if conflicts:
-
-            self.add_text(
-                story,
-                conflicts
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "No separate conflicting information was identified "
-                "in the supplied summary."
-            )
+        self.add_text(
+            story,
+            conflicts if conflicts else
+            "No conflicting information was identified."
+        )
 
         story.append(
             Spacer(1, 12)
@@ -1034,24 +1126,16 @@ class ReportGenerationAgent:
             )
         )
 
-        if limitations:
-
-            self.add_text(
-                story,
-                limitations
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "Research limitations were not separately provided."
-            )
+        self.add_text(
+            story,
+            limitations if limitations else
+            "Research limitations were not separately provided."
+        )
 
         story.append(PageBreak())
 
         # --------------------------------------------------
-        # PAGE 9 - RESEARCH SOURCES
+        # PAGE 9 - SOURCES
         # --------------------------------------------------
 
         self.add_page_title(
@@ -1089,20 +1173,11 @@ class ReportGenerationAgent:
             )
         )
 
-        if conclusion:
-
-            self.add_text(
-                story,
-                conclusion
-            )
-
-        else:
-
-            self.add_text(
-                story,
-                "A separate conclusion was not provided by "
-                "the summarization agent."
-            )
+        self.add_text(
+            story,
+            conclusion if conclusion else
+            "A separate conclusion was not provided."
+        )
 
         story.append(
             Spacer(1, 20)
@@ -1120,8 +1195,8 @@ class ReportGenerationAgent:
         The Research Agent collects relevant information and sources.
         The Analysis Agent examines the collected material.
         The Fact-Checking Agent evaluates important claims against
-        the available sources. The Summarization Agent organizes
-        the findings into a structured research summary.
+        available sources. The Summarization Agent organizes the
+        findings into a structured research summary.
         """
 
         self.add_text(
@@ -1138,7 +1213,7 @@ class ReportGenerationAgent:
                 "END OF RESEARCH REPORT",
                 ParagraphStyle(
                     "EndStyle",
-                    fontName="TimesNewRoman-Bold",
+                    fontName=self.fonts["TimesNewRoman-Bold"],
                     fontSize=12,
                     alignment=TA_CENTER,
                     textColor=colors.HexColor("#17365D"),
@@ -1173,9 +1248,14 @@ class ReportGenerationAgent:
                     "Generated PDF is empty."
                 )
 
-            print("\nPDF GENERATED SUCCESSFULLY!")
+            print(
+                "\nPDF GENERATED SUCCESSFULLY!"
+            )
 
-            print("Report:", file_path)
+            print(
+                "Report:",
+                file_path
+            )
 
             print(
                 "File Size:",
@@ -1210,7 +1290,7 @@ class ReportGenerationAgent:
 if __name__ == "__main__":
 
     print(
-        "\n========== 10-PAGE REPORT GENERATION TEST ==========\n"
+        "\n========== REPORT GENERATION TEST ==========\n"
     )
 
     report_agent = ReportGenerationAgent()
@@ -1356,13 +1436,20 @@ limitations and practical performance.
             summary=sample_summary
         )
 
-        print("\nFinal PDF:", report_path)
+        print(
+            "\nFinal PDF:",
+            report_path
+        )
 
-        print("\n========== TEST COMPLETED ==========\n")
+        print(
+            "\n========== TEST COMPLETED ==========\n"
+        )
 
     except Exception as error:
 
-        print("\nTEST FAILED")
+        print(
+            "\nTEST FAILED"
+        )
 
         print(
             type(error).__name__,
