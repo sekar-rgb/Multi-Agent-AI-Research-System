@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual Environment
+venv/
+.venv/
+
+# API Keys and Secrets
+.env
+.env.*
+
+# Uploaded Files
+uploads/*
+
+# Generated Reports
+generated_reports/*
+
+# IDE
+.vscode/
+
+# System Files
+.DS_Store
+Thumbs.db
+database/*.db
