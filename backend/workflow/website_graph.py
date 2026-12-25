@@ -1,5 +1,4 @@
-
-from typing import TypedDict
+from typing import TypedDict, Callable, Optional
 from pathlib import Path
 import sys
 
@@ -24,6 +23,31 @@ from backend.agents.fact_check_agent import FactCheckingAgent
 from backend.agents.summarization_agent import SummarizationAgent
 from backend.agents.report_agent import ReportGenerationAgent
 from backend.agents.docx_report_agent import WordReportGenerationAgent
+
+
+# =====================================================
+# PROGRESS CALLBACK
+# =====================================================
+
+ProgressCallback = Optional[Callable[[dict], None]]
+
+
+def send_progress(callback, agent, status, message, progress):
+
+    if not callback:
+        return
+
+    try:
+        callback({
+            "type": "progress",
+            "agent": agent,
+            "status": status,
+            "message": message,
+            "progress": progress
+        })
+
+    except Exception as error:
+        print("Progress callback error:", error)
 
 
 # =====================================================
@@ -57,10 +81,10 @@ def website_crawl_node(state: WebsiteResearchState):
     try:
 
         crawler = WebsiteCrawler(
-            max_pages=20,
-            max_depth=3,
-            delay=1,
-            timeout=20,
+            max_pages=10,
+            max_depth=2,
+            delay=0.5,
+            timeout=15,
             max_words_per_page=1200
         )
 
@@ -107,8 +131,6 @@ def website_crawl_node(state: WebsiteResearchState):
         print(
             f"Website Crawling Completed: {len(pages)} pages"
         )
-
-        print("Total Words:", total_words)
 
         return {
             "website_data": website_data,
@@ -183,14 +205,6 @@ def content_processing_node(state: WebsiteResearchState):
         print(
             "Processed Sources:",
             len(processed_sources)
-        )
-
-        print(
-            "Total Characters:",
-            sum(
-                len(source["content"])
-                for source in processed_sources
-            )
         )
 
         return {
@@ -318,7 +332,6 @@ def website_report_node(state: WebsiteResearchState):
 
         topic = f"Website Research - {state['website_url']}"
 
-        # Generate PDF report
         pdf_agent = ReportGenerationAgent()
 
         report_path = pdf_agent.generate_report(
@@ -336,7 +349,6 @@ def website_report_node(state: WebsiteResearchState):
 
         print("Website PDF Generated:", report_path)
 
-        # Generate Word report using the same research data
         word_agent = WordReportGenerationAgent()
 
         docx_path = word_agent.generate_report(
@@ -383,39 +395,103 @@ def check_website_error(state: WebsiteResearchState):
 # BUILD WEBSITE WORKFLOW
 # =====================================================
 
-def build_website_workflow():
+def build_website_workflow(progress_callback=None):
 
     workflow = StateGraph(WebsiteResearchState)
 
-    workflow.add_node(
-        "website_crawl",
-        website_crawl_node
-    )
+    nodes = [
+        (
+            "website_crawl",
+            website_crawl_node,
+            "Website Crawling",
+            10
+        ),
+        (
+            "content_processing",
+            content_processing_node,
+            "Content Processing",
+            25
+        ),
+        (
+            "analysis",
+            website_analysis_node,
+            "Analysis Agent",
+            45
+        ),
+        (
+            "fact_check",
+            website_fact_check_node,
+            "Fact Checking Agent",
+            65
+        ),
+        (
+            "summarization",
+            website_summarization_node,
+            "Summarization Agent",
+            80
+        ),
+        (
+            "report",
+            website_report_node,
+            "Report Generation",
+            95
+        )
+    ]
 
-    workflow.add_node(
-        "content_processing",
-        content_processing_node
-    )
+    for node_name, node_function, label, progress in nodes:
 
-    workflow.add_node(
-        "analysis",
-        website_analysis_node
-    )
+        def create_node(
+            function,
+            name,
+            description,
+            percentage
+        ):
 
-    workflow.add_node(
-        "fact_check",
-        website_fact_check_node
-    )
+            def execute(state):
 
-    workflow.add_node(
-        "summarization",
-        website_summarization_node
-    )
+                send_progress(
+                    progress_callback,
+                    name,
+                    "processing",
+                    f"{description} started",
+                    percentage
+                )
 
-    workflow.add_node(
-        "report",
-        website_report_node
-    )
+                result = function(state)
+
+                if result.get("error"):
+
+                    send_progress(
+                        progress_callback,
+                        name,
+                        "failed",
+                        result["error"],
+                        percentage
+                    )
+
+                else:
+
+                    send_progress(
+                        progress_callback,
+                        name,
+                        "completed",
+                        f"{description} completed",
+                        percentage
+                    )
+
+                return result
+
+            return execute
+
+        workflow.add_node(
+            node_name,
+            create_node(
+                node_function,
+                node_name,
+                label,
+                progress
+            )
+        )
 
     workflow.set_entry_point("website_crawl")
 
@@ -473,9 +549,14 @@ def build_website_workflow():
 # RUN WEBSITE RESEARCH WORKFLOW
 # =====================================================
 
-def run_website_research_workflow(website_url: str):
+def run_website_research_workflow(
+    website_url: str,
+    progress_callback=None
+):
 
-    app = build_website_workflow()
+    app = build_website_workflow(
+        progress_callback=progress_callback
+    )
 
     initial_state = {
         "website_url": website_url
@@ -495,6 +576,14 @@ def run_website_research_workflow(website_url: str):
         raise RuntimeError(
             "Website research completed without generating a Word report."
         )
+
+    send_progress(
+        progress_callback,
+        "workflow",
+        "completed",
+        "Website research completed successfully",
+        100
+    )
 
     return {
         "status": "success",
@@ -518,10 +607,14 @@ if __name__ == "__main__":
         "Enter Website URL: "
     ).strip()
 
+    def terminal_progress(data):
+        print("PROGRESS:", data)
+
     try:
 
         result = run_website_research_workflow(
-            website_url
+            website_url,
+            progress_callback=terminal_progress
         )
 
         print("\n===================================")
@@ -534,16 +627,6 @@ if __name__ == "__main__":
         print("PDF Report:", result["report_path"])
         print("Word Report:", result["docx_path"])
 
-        print("\nExtracted Sources:")
-
-        for index, source in enumerate(
-            result["sources"], start=1
-        ):
-
-            print(f"\n{index}. {source['title']}")
-            print("URL:", source["url"])
-            print("Words:", source["word_count"])
-
         print("\nSummary Preview:")
         print(result["summary"][:1000])
 
@@ -551,3 +634,15 @@ if __name__ == "__main__":
 
         print("\nWEBSITE WORKFLOW FAILED:")
         print(error)
+
+
+
+
+
+
+
+
+
+
+
+

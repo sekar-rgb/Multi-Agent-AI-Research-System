@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -339,7 +338,10 @@ def home():
         "endpoints": {
             "topic_research": "/research",
             "topic_research_stream": "/research/stream",
+
             "website_research": "/website-research",
+            "website_research_stream": "/website-research/stream",
+
             "research_history": "/research-history",
             "research_history_details": "/research-history/{research_id}",
             "delete_history": "/research-history/{research_id}",
@@ -387,12 +389,10 @@ def process_research(topic: str, progress_callback=None):
     if result.get("error"):
         raise RuntimeError(result["error"])
 
-    # Validate PDF
     report_file = validate_report_path(
         result.get("report_path")
     )
 
-    # Validate Word
     docx_file = validate_docx_path(
         result.get("docx_path")
     )
@@ -403,7 +403,6 @@ def process_research(topic: str, progress_callback=None):
 
     summary = result.get("summary")
 
-    # Save both paths in SQLite
     research_id = save_research(
         research_type="topic",
         title=topic,
@@ -437,7 +436,10 @@ def process_research(topic: str, progress_callback=None):
 # WEBSITE RESEARCH PROCESSING
 # ==========================================
 
-def process_website_research(website_url: str):
+def process_website_research(
+    website_url: str,
+    progress_callback=None
+):
 
     global LATEST_REPORT_PATH
     global LATEST_DOCX_PATH
@@ -460,7 +462,8 @@ def process_website_research(website_url: str):
     print("Website URL:", website_url)
 
     result = run_website_research_workflow(
-        website_url=website_url
+        website_url=website_url,
+        progress_callback=progress_callback
     )
 
     if result.get("error"):
@@ -493,7 +496,7 @@ def process_website_research(website_url: str):
         print("URL:", source.get("url", ""))
         print("Words:", source.get("word_count", 0))
 
-    # Save PDF and Word paths
+    # Save research to SQLite
     research_id = save_research(
         research_type="website",
         title=result.get("website", website_url),
@@ -715,6 +718,121 @@ def research_stream(request: ResearchRequest):
             yield (
                 "data: "
                 + json.dumps(event)
+                + "\n\n"
+            )
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"
+        }
+    )
+
+
+# ==========================================
+# WEBSITE RESEARCH STREAMING ENDPOINT
+# ==========================================
+
+@app.post("/website-research/stream")
+def website_research_stream(
+    request: WebsiteResearchRequest
+):
+
+    print("\n========== STREAMING WEBSITE RESEARCH ==========")
+    print("Website:", request.website_url)
+
+    event_queue = queue.Queue()
+
+    def send_progress(progress):
+
+        event_queue.put({
+            "type": "progress",
+            "data": progress
+        })
+
+    def website_research_worker():
+
+        try:
+
+            result = process_website_research(
+                website_url=request.website_url,
+                progress_callback=send_progress
+            )
+
+            event_queue.put({
+                "type": "completed",
+                "data": result
+            })
+
+        except Exception as error:
+
+            print(
+                "WEBSITE STREAMING ERROR:",
+                str(error)
+            )
+
+            status_code = classify_error(error)
+
+            if status_code == 429:
+
+                message = (
+                    "AI model rate limit exceeded. "
+                    "Please wait for quota reset."
+                )
+
+            elif status_code == 504:
+
+                message = (
+                    "AI service request timed out."
+                )
+
+            elif status_code == 502:
+
+                message = (
+                    "AI service is temporarily unavailable."
+                )
+
+            else:
+
+                message = str(error)
+
+            event_queue.put({
+                "type": "error",
+                "data": {
+                    "status_code": status_code,
+                    "message": message
+                }
+            })
+
+        finally:
+
+            event_queue.put(None)
+
+    def event_generator():
+
+        worker = threading.Thread(
+            target=website_research_worker,
+            daemon=True
+        )
+
+        worker.start()
+
+        while True:
+
+            event = event_queue.get()
+
+            if event is None:
+                break
+
+            yield (
+                "data: "
+                + json.dumps(
+                    event,
+                    ensure_ascii=False
+                )
                 + "\n\n"
             )
 

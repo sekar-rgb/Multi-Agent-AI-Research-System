@@ -3,8 +3,14 @@ import ipaddress
 import re
 import socket
 import time
+
 from collections import deque
-from urllib.parse import urljoin, urlparse, urldefrag, urlunparse
+from urllib.parse import (
+    urljoin,
+    urlparse,
+    urldefrag,
+    urlunparse
+)
 from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree
 
@@ -12,7 +18,12 @@ import requests
 from bs4 import BeautifulSoup
 
 
+# =====================================================
+# CONTENT CLEANING
+# =====================================================
+
 def clean_extracted_content(raw_content, max_words=1200):
+
     if not raw_content:
         return ""
 
@@ -37,12 +48,16 @@ def clean_extracted_content(raw_content, max_words=1200):
     seen_lines = set()
 
     for line in text.splitlines():
+
         line = line.strip()
 
         if not line or len(line) < 3:
             continue
 
-        if any(re.search(p, line, re.IGNORECASE) for p in unwanted_patterns):
+        if any(
+            re.search(pattern, line, re.IGNORECASE)
+            for pattern in unwanted_patterns
+        ):
             continue
 
         key = line.lower()
@@ -51,30 +66,46 @@ def clean_extracted_content(raw_content, max_words=1200):
             seen_lines.add(key)
             cleaned_lines.append(line)
 
-    return " ".join("\n".join(cleaned_lines).split()[:max_words])
+    return " ".join(
+        "\n".join(cleaned_lines).split()[:max_words]
+    )
 
+
+# =====================================================
+# WEBSITE CRAWLER
+# =====================================================
 
 class WebsiteCrawler:
 
     def __init__(
         self,
-        max_pages=20,
-        max_depth=3,
-        delay=1.0,
-        timeout=20,
-        max_words_per_page=1200
+        max_pages=10,
+        max_depth=2,
+        delay=0.5,
+        timeout=15,
+        max_words_per_page=1200,
+        progress_callback=None
     ):
+
         self.max_pages = max(1, min(int(max_pages), 100))
+
         self.max_depth = max(0, min(int(max_depth), 5))
+
         self.delay = max(0.5, float(delay))
+
         self.timeout = max(3, min(int(timeout), 60))
+
         self.max_words_per_page = max(
-            100, min(int(max_words_per_page), 5000)
+            100,
+            min(int(max_words_per_page), 5000)
         )
 
         self.max_response_size = 5 * 1024 * 1024
 
+        self.progress_callback = progress_callback
+
         self.session = requests.Session()
+
         self.session.trust_env = False
 
         self.session.headers.update({
@@ -92,16 +123,42 @@ class WebsiteCrawler:
         self.base_domain = None
         self.base_hostname = None
         self.scope_prefix = "/"
-        self.robots = None
 
-    # -------------------------------------------------
+        self.robots = None
+        self.sitemap_urls = set()
+
+    # =================================================
+    # PROGRESS CALLBACK
+    # =================================================
+
+    def send_progress(self, current, message):
+
+        if not self.progress_callback:
+            return
+
+        try:
+
+            self.progress_callback({
+                "type": "crawler_progress",
+                "current": current,
+                "maximum": self.max_pages,
+                "message": message
+            })
+
+        except Exception as error:
+
+            print("Crawler progress error:", error)
+
+    # =================================================
     # DNS / PUBLIC IP VALIDATION
-    # -------------------------------------------------
+    # =================================================
 
     def verify_public_destination(self, url):
 
         try:
+
             parsed = urlparse(url)
+
             hostname = parsed.hostname
 
             if not hostname:
@@ -112,7 +169,10 @@ class WebsiteCrawler:
             )
 
             try:
-                addresses = {ipaddress.ip_address(hostname)}
+
+                addresses = {
+                    ipaddress.ip_address(hostname)
+                }
 
             except ValueError:
 
@@ -127,22 +187,36 @@ class WebsiteCrawler:
                     for record in records
                 }
 
-            if not addresses or any(
-                not address.is_global for address in addresses
+            if not addresses:
+                return False
+
+            if any(
+                not address.is_global
+                for address in addresses
             ):
-                print("Non-public destination blocked:", hostname)
+
+                print(
+                    "Non-public destination blocked:",
+                    hostname
+                )
+
                 return False
 
             return True
 
-        except (socket.gaierror, ValueError, OSError):
+        except (
+            socket.gaierror,
+            ValueError,
+            OSError
+        ):
 
             print("DNS validation failed:", url)
+
             return False
 
-    # -------------------------------------------------
+    # =================================================
     # URL NORMALIZATION
-    # -------------------------------------------------
+    # =================================================
 
     def normalize_url(self, url):
 
@@ -152,6 +226,7 @@ class WebsiteCrawler:
         url, _ = urldefrag(url.strip())
 
         try:
+
             parsed = urlparse(url)
 
             scheme = parsed.scheme.lower()
@@ -161,10 +236,16 @@ class WebsiteCrawler:
         except ValueError:
             return None
 
-        if scheme not in ("http", "https") or not hostname:
+        if scheme not in ("http", "https"):
             return None
 
-        if parsed.username is not None or parsed.password is not None:
+        if not hostname:
+            return None
+
+        if (
+            parsed.username is not None
+            or parsed.password is not None
+        ):
             return None
 
         hostname = hostname.lower().rstrip(".")
@@ -176,12 +257,15 @@ class WebsiteCrawler:
         ):
             return None
 
-        expected_port = 443 if scheme == "https" else 80
+        expected_port = (
+            443 if scheme == "https" else 80
+        )
 
         if port is not None and port != expected_port:
             return None
 
         try:
+
             ip = ipaddress.ip_address(hostname)
 
             if not ip.is_global:
@@ -190,6 +274,7 @@ class WebsiteCrawler:
         except ValueError:
 
             try:
+
                 records = socket.getaddrinfo(
                     hostname,
                     expected_port,
@@ -200,20 +285,36 @@ class WebsiteCrawler:
                     return None
 
                 for record in records:
-                    address = ipaddress.ip_address(record[4][0])
+
+                    address = ipaddress.ip_address(
+                        record[4][0]
+                    )
 
                     if not address.is_global:
                         return None
 
-            except (socket.gaierror, ValueError, OSError):
+            except (
+                socket.gaierror,
+                ValueError,
+                OSError
+            ):
+
                 return None
 
-        path = re.sub(r"/+", "/", parsed.path or "/")
+        path = re.sub(
+            r"/+",
+            "/",
+            parsed.path or "/"
+        )
 
         if not path.startswith("/"):
             path = "/" + path
 
-        netloc = f"[{hostname}]" if ":" in hostname else hostname
+        netloc = (
+            f"[{hostname}]"
+            if ":" in hostname
+            else hostname
+        )
 
         if port is not None:
             netloc = f"{netloc}:{port}"
@@ -228,9 +329,9 @@ class WebsiteCrawler:
 
         return urlunparse(normalized)
 
-    # -------------------------------------------------
-    # DOMAIN AND SCOPE VALIDATION
-    # -------------------------------------------------
+    # =================================================
+    # DOMAIN / SCOPE VALIDATION
+    # =================================================
 
     def is_same_domain(self, url):
 
@@ -271,10 +372,11 @@ class WebsiteCrawler:
         path = urlparse(normalized).path.lower()
 
         blocked_extensions = (
-            ".pdf", ".jpg", ".jpeg", ".png", ".gif",
-            ".svg", ".zip", ".css", ".js", ".json",
-            ".mp4", ".mp3", ".woff", ".woff2",
-            ".exe", ".dmg", ".iso"
+            ".pdf", ".jpg", ".jpeg", ".png",
+            ".gif", ".svg", ".zip", ".css",
+            ".js", ".json", ".mp4", ".mp3",
+            ".woff", ".woff2", ".exe", ".dmg",
+            ".iso"
         )
 
         if path.endswith(blocked_extensions):
@@ -284,25 +386,35 @@ class WebsiteCrawler:
             return False
 
         blocked_patterns = (
-            "/search", "/login", "/logout", "/signup",
-            "/register", "/account", "/cart", "/checkout"
+            "/search",
+            "/login",
+            "/logout",
+            "/signup",
+            "/register",
+            "/account",
+            "/cart",
+            "/checkout"
         )
 
         return not any(
-            pattern in path for pattern in blocked_patterns
+            pattern in path
+            for pattern in blocked_patterns
         )
 
-    # -------------------------------------------------
+    # =================================================
     # LIMITED RESPONSE READER
-    # -------------------------------------------------
+    # =================================================
 
     def read_limited_response(self, response):
 
-        content_length = response.headers.get("Content-Length")
+        content_length = response.headers.get(
+            "Content-Length"
+        )
 
         if content_length:
 
             try:
+
                 if int(content_length) > self.max_response_size:
                     return None
 
@@ -312,7 +424,9 @@ class WebsiteCrawler:
         chunks = []
         total_size = 0
 
-        for chunk in response.iter_content(chunk_size=8192):
+        for chunk in response.iter_content(
+            chunk_size=8192
+        ):
 
             if not chunk:
                 continue
@@ -331,9 +445,9 @@ class WebsiteCrawler:
 
         return content
 
-    # -------------------------------------------------
+    # =================================================
     # SECURE HTTP REQUEST
-    # -------------------------------------------------
+    # =================================================
 
     def _request_once(
         self,
@@ -368,27 +482,33 @@ class WebsiteCrawler:
                 return response
 
             if response.status_code != 200:
+
                 response.close()
                 return None
 
             content_type = response.headers.get(
-                "Content-Type", ""
+                "Content-Type",
+                ""
             ).lower()
 
             if require_html and not (
                 "text/html" in content_type
                 or "application/xhtml+xml" in content_type
             ):
+
                 response.close()
                 return None
 
             if allowed_types and not any(
-                item in content_type for item in allowed_types
+                item in content_type
+                for item in allowed_types
             ):
+
                 response.close()
                 return None
 
             if self.read_limited_response(response) is None:
+
                 response.close()
                 return None
 
@@ -403,9 +523,9 @@ class WebsiteCrawler:
 
             return None
 
-    # -------------------------------------------------
-    # SECURE ROBOTS / SITEMAP REQUEST
-    # -------------------------------------------------
+    # =================================================
+    # SECURE REQUEST
+    # =================================================
 
     def secure_request(
         self,
@@ -432,35 +552,33 @@ class WebsiteCrawler:
 
         response = self._request_once(
             normalized_url,
-            allowed_types=allowed_types,
-            require_html=False
+            allowed_types=allowed_types
         )
 
         if response and (
             response.is_redirect
             or response.is_permanent_redirect
         ):
+
             response.close()
             return None
 
         return response
 
-    # -------------------------------------------------
-    # SAFE HTML REQUEST WITH REDIRECT VALIDATION
-    # -------------------------------------------------
+    # =================================================
+    # SAFE HTML REQUEST
+    # =================================================
 
     def safe_get(self, url):
 
         current_url = self.normalize_url(url)
 
         if not current_url:
-            print("Invalid URL:", url)
             return None
 
         for redirect_count in range(6):
 
             if not self.is_allowed_url(current_url):
-                print("URL blocked:", current_url)
                 return None
 
             response = self._request_once(
@@ -477,10 +595,10 @@ class WebsiteCrawler:
             ):
 
                 location = response.headers.get("Location")
+
                 response.close()
 
                 if not location or redirect_count >= 5:
-                    print("Redirect limit exceeded or missing Location.")
                     return None
 
                 next_url = self.normalize_url(
@@ -491,25 +609,29 @@ class WebsiteCrawler:
                     not next_url
                     or not self.is_allowed_url(next_url)
                 ):
-                    print("Unsafe redirect target blocked.")
                     return None
 
                 current_url = next_url
+
                 continue
 
             return response
 
         return None
 
-    # -------------------------------------------------
+    # =================================================
     # ROBOTS.TXT
-    # -------------------------------------------------
+    # =================================================
 
     def load_robots(self, base_url):
 
-        robots_url = urljoin(base_url, "/robots.txt")
+        robots_url = urljoin(
+            base_url,
+            "/robots.txt"
+        )
 
         parser = RobotFileParser()
+
         parser.set_url(robots_url)
 
         response = self.secure_request(
@@ -531,11 +653,26 @@ class WebsiteCrawler:
                     errors="replace"
                 )
 
-                parser.parse(content.splitlines())
+                lines = content.splitlines()
+
+                parser.parse(lines)
+
+                for line in lines:
+
+                    if line.lower().startswith("sitemap:"):
+
+                        location = line.split(
+                            ":",
+                            1
+                        )[1].strip()
+
+                        if location:
+                            self.sitemap_urls.add(location)
 
                 print("robots.txt loaded successfully.")
 
             finally:
+
                 response.close()
 
         else:
@@ -562,47 +699,22 @@ class WebsiteCrawler:
             url
         )
 
-    # -------------------------------------------------
+    # =================================================
     # SITEMAP DISCOVERY
-    # -------------------------------------------------
+    # =================================================
 
     def get_sitemap_urls(self, base_url):
 
-        sitemap_urls = set()
-
-        sitemap_locations = [
-            urljoin(base_url, "/sitemap.xml"),
-            urljoin(base_url, "/sitemap_index.xml")
-        ]
-
-        robots_url = urljoin(base_url, "/robots.txt")
-
-        robots_response = self.secure_request(
-            robots_url,
-            allowed_types=[
-                "text/plain",
-                "text/",
-                "application/octet-stream"
-            ],
-            check_scope=False
+        sitemap_locations = list(
+            self.sitemap_urls
         )
 
-        if robots_response:
+        sitemap_locations.extend([
+            urljoin(base_url, "/sitemap.xml"),
+            urljoin(base_url, "/sitemap_index.xml")
+        ])
 
-            try:
-
-                for line in robots_response.text.splitlines():
-
-                    if line.lower().startswith("sitemap:"):
-
-                        location = line.split(":", 1)[1].strip()
-
-                        if location:
-                            sitemap_locations.append(location)
-
-            finally:
-                robots_response.close()
-
+        discovered_urls = set()
         seen_sitemaps = set()
 
         for sitemap in sitemap_locations:
@@ -635,7 +747,9 @@ class WebsiteCrawler:
 
             try:
 
-                root = ElementTree.fromstring(response.content)
+                root = ElementTree.fromstring(
+                    response.content
+                )
 
                 for element in root.iter():
 
@@ -650,13 +764,12 @@ class WebsiteCrawler:
                     )
 
                     if (
-                        not page_url
-                        or not self.is_allowed_url(page_url)
+                        page_url
+                        and self.is_allowed_url(page_url)
+                        and self.can_fetch(page_url)
                     ):
-                        continue
 
-                    if self.can_fetch(page_url):
-                        sitemap_urls.add(page_url)
+                        discovered_urls.add(page_url)
 
             except (
                 ElementTree.ParseError,
@@ -666,20 +779,31 @@ class WebsiteCrawler:
                 print("Invalid sitemap:", normalized)
 
             finally:
+
                 response.close()
 
-        return sitemap_urls
+        return discovered_urls
 
-    # -------------------------------------------------
+    # =================================================
     # HTML CLEANING
-    # -------------------------------------------------
+    # =================================================
 
     def clean_html(self, soup):
 
         unwanted_tags = [
-            "script", "style", "noscript", "iframe",
-            "svg", "nav", "footer", "header", "aside",
-            "form", "button", "input", "select"
+            "script",
+            "style",
+            "noscript",
+            "iframe",
+            "svg",
+            "nav",
+            "footer",
+            "header",
+            "aside",
+            "form",
+            "button",
+            "input",
+            "select"
         ]
 
         for tag in unwanted_tags:
@@ -696,6 +820,7 @@ class WebsiteCrawler:
         for element in soup.find_all(
             attrs={"class": unwanted_patterns}
         ):
+
             element.decompose()
 
         return soup
@@ -703,28 +828,17 @@ class WebsiteCrawler:
     @staticmethod
     def normalize_text(text):
 
-        return re.sub(r"\s+", " ", text).strip()
+        return re.sub(
+            r"\s+",
+            " ",
+            text
+        ).strip()
 
-    # -------------------------------------------------
-    # CONTENT EXTRACTION
-    # -------------------------------------------------
+    # =================================================
+    # EXTRACT PAGE CONTENT FROM EXISTING SOUP
+    # =================================================
 
-    def extract_content(self, url):
-
-        response = self.safe_get(url)
-
-        if not response:
-            return None
-
-        try:
-
-            soup = BeautifulSoup(
-                response.content,
-                "html.parser"
-            )
-
-        finally:
-            response.close()
+    def extract_page_from_soup(self, url, soup):
 
         soup = self.clean_html(soup)
 
@@ -733,8 +847,6 @@ class WebsiteCrawler:
             if soup.title
             else "Untitled Page"
         )
-
-        main_content = None
 
         selectors = [
             "main",
@@ -747,6 +859,8 @@ class WebsiteCrawler:
             ".main-content"
         ]
 
+        main_content = None
+
         for selector in selectors:
 
             main_content = soup.select_one(selector)
@@ -758,8 +872,6 @@ class WebsiteCrawler:
             main_content = soup.body
 
         if not main_content:
-
-            print("No main content found:", url)
             return None
 
         headings = []
@@ -788,7 +900,10 @@ class WebsiteCrawler:
                 paragraph.get_text(" ", strip=True)
             )
 
-            if len(text) < 25 or text.lower() in seen_paragraphs:
+            if (
+                len(text) < 25
+                or text.lower() in seen_paragraphs
+            ):
                 continue
 
             seen_paragraphs.add(text.lower())
@@ -829,7 +944,9 @@ class WebsiteCrawler:
                     self.normalize_text(
                         cell.get_text(" ", strip=True)
                     )
-                    for cell in row.find_all(["th", "td"])
+                    for cell in row.find_all(
+                        ["th", "td"]
+                    )
                 ]
 
                 if cells:
@@ -849,7 +966,10 @@ class WebsiteCrawler:
                 element.get_text(" ", strip=True)
             )
 
-            if len(text) < 10 or text.lower() in seen_content:
+            if (
+                len(text) < 10
+                or text.lower() in seen_content
+            ):
                 continue
 
             seen_content.add(text.lower())
@@ -867,8 +987,6 @@ class WebsiteCrawler:
         raw_content = "\n\n".join(content_parts)
 
         if len(raw_content.strip()) < 50:
-
-            print("Insufficient page content:", url)
             return None
 
         content = clean_extracted_content(
@@ -877,8 +995,6 @@ class WebsiteCrawler:
         )
 
         if len(content.split()) < 10:
-
-            print("Insufficient cleaned content:", url)
             return None
 
         content_hash = hashlib.sha256(
@@ -888,6 +1004,7 @@ class WebsiteCrawler:
         if content_hash in self.content_hashes:
 
             print("Duplicate content skipped:", url)
+
             return None
 
         self.content_hashes.add(content_hash)
@@ -903,9 +1020,64 @@ class WebsiteCrawler:
             "word_count": len(content.split())
         }
 
-    # -------------------------------------------------
-    # INTERNAL LINK EXTRACTION
-    # -------------------------------------------------
+    # =================================================
+    # EXTRACT LINKS FROM EXISTING SOUP
+    # =================================================
+
+    def extract_links_from_soup(self, url, soup):
+
+        links = set()
+
+        for anchor in soup.find_all(
+            "a",
+            href=True
+        ):
+
+            absolute_url = urljoin(
+                url,
+                anchor["href"]
+            )
+
+            normalized = self.normalize_url(
+                absolute_url
+            )
+
+            if (
+                normalized
+                and self.is_allowed_url(normalized)
+                and self.can_fetch(normalized)
+            ):
+
+                links.add(normalized)
+
+        return links
+
+    # =================================================
+    # COMPATIBILITY METHODS
+    # =================================================
+
+    def extract_content(self, url):
+
+        response = self.safe_get(url)
+
+        if not response:
+            return None
+
+        try:
+
+            soup = BeautifulSoup(
+                response.content,
+                "html.parser"
+            )
+
+            return self.extract_page_from_soup(
+                url,
+                soup
+            )
+
+        finally:
+
+            response.close()
 
     def extract_links(self, url):
 
@@ -921,38 +1093,25 @@ class WebsiteCrawler:
                 "html.parser"
             )
 
-        finally:
-            response.close()
-
-        links = set()
-
-        for anchor in soup.find_all("a", href=True):
-
-            absolute_url = urljoin(
+            return self.extract_links_from_soup(
                 url,
-                anchor["href"]
+                soup
             )
 
-            normalized = self.normalize_url(absolute_url)
+        finally:
 
-            if (
-                normalized
-                and self.is_allowed_url(normalized)
-                and self.can_fetch(normalized)
-            ):
-                links.add(normalized)
+            response.close()
 
-        return links
-
-    # -------------------------------------------------
+    # =================================================
     # MAIN CRAWLER
-    # -------------------------------------------------
+    # =================================================
 
     def crawl(self, start_url):
 
         self.visited_urls.clear()
         self.results.clear()
         self.content_hashes.clear()
+        self.sitemap_urls.clear()
 
         start_url = self.normalize_url(start_url)
 
@@ -979,13 +1138,18 @@ class WebsiteCrawler:
         )
 
         print("\nStarting Secure Website Research...")
+
         print("Website:", start_url)
+
         print("Crawl Scope:", self.scope_prefix)
+
         print("Maximum Pages:", self.max_pages)
-        print(
-            "Maximum Words Per Page:",
-            self.max_words_per_page
-        )
+
+        print("Maximum Depth:", self.max_depth)
+
+        # ---------------------------------------------
+        # LOAD ROBOTS
+        # ---------------------------------------------
 
         self.load_robots(start_url)
 
@@ -995,11 +1159,21 @@ class WebsiteCrawler:
                 "robots.txt does not allow crawling this URL."
             )
 
+        # ---------------------------------------------
+        # INITIAL QUEUE
+        # ---------------------------------------------
+
         crawl_queue = deque([
             (start_url, 0)
         ])
 
-        sitemap_urls = self.get_sitemap_urls(start_url)
+        # ---------------------------------------------
+        # SITEMAP DISCOVERY
+        # ---------------------------------------------
+
+        sitemap_urls = self.get_sitemap_urls(
+            start_url
+        )
 
         for sitemap_url in sorted(sitemap_urls):
 
@@ -1007,9 +1181,14 @@ class WebsiteCrawler:
                 sitemap_url != start_url
                 and len(crawl_queue) < self.max_pages * 5
             ):
+
                 crawl_queue.append(
                     (sitemap_url, 1)
                 )
+
+        # ---------------------------------------------
+        # MAIN CRAWL LOOP
+        # ---------------------------------------------
 
         while (
             crawl_queue
@@ -1032,12 +1211,49 @@ class WebsiteCrawler:
 
             self.visited_urls.add(current_url)
 
+            current_count = len(self.visited_urls)
+
             print(
-                f"\nScanning {len(self.visited_urls)}/"
+                f"\nScanning {current_count}/"
                 f"{self.max_pages}: {current_url}"
             )
 
-            page_data = self.extract_content(current_url)
+            self.send_progress(
+                current_count,
+                f"Scanning page {current_count}: {current_url}"
+            )
+
+            # -----------------------------------------
+            # FETCH PAGE ONLY ONCE
+            # -----------------------------------------
+
+            response = self.safe_get(current_url)
+
+            if not response:
+
+                print("Page could not be fetched:", current_url)
+
+                continue
+
+            try:
+
+                soup = BeautifulSoup(
+                    response.content,
+                    "html.parser"
+                )
+
+            finally:
+
+                response.close()
+
+            # -----------------------------------------
+            # EXTRACT CONTENT
+            # -----------------------------------------
+
+            page_data = self.extract_page_from_soup(
+                current_url,
+                soup
+            )
 
             if page_data:
 
@@ -1049,21 +1265,37 @@ class WebsiteCrawler:
                     "words"
                 )
 
+            # -----------------------------------------
+            # EXTRACT LINKS FROM SAME SOUP
+            # -----------------------------------------
+
             if depth < self.max_depth:
 
-                for link in sorted(
-                    self.extract_links(current_url)
-                ):
+                links = self.extract_links_from_soup(
+                    current_url,
+                    soup
+                )
+
+                for link in sorted(links):
 
                     if (
                         link not in self.visited_urls
                         and len(crawl_queue) < self.max_pages * 5
                     ):
+
                         crawl_queue.append(
                             (link, depth + 1)
                         )
 
+            # -----------------------------------------
+            # CRAWL DELAY
+            # -----------------------------------------
+
             time.sleep(self.delay)
+
+        # =================================================
+        # FINAL RESULTS
+        # =================================================
 
         total_words = sum(
             page["word_count"]
@@ -1084,6 +1316,11 @@ class WebsiteCrawler:
 
         print("Total Words:", total_words)
 
+        self.send_progress(
+            len(self.visited_urls),
+            "Website crawling completed"
+        )
+
         return {
             "website": start_url,
             "total_pages": len(self.results),
@@ -1091,17 +1328,26 @@ class WebsiteCrawler:
             "pages": self.results
         }
 
+    # =================================================
+    # CLOSE SESSION
+    # =================================================
 
-# -------------------------------------------------
+    def close(self):
+
+        self.session.close()
+
+
+# =====================================================
 # STANDALONE TESTING
-# -------------------------------------------------
+# =====================================================
 
 if __name__ == "__main__":
 
     crawler = WebsiteCrawler(
-        max_pages=20,
-        max_depth=3,
-        delay=1,
+        max_pages=10,
+        max_depth=2,
+        delay=0.5,
+        timeout=15,
         max_words_per_page=1200
     )
 
@@ -1116,21 +1362,27 @@ if __name__ == "__main__":
         print("\n========== CRAWLING SUMMARY ==========")
 
         print("Website:", result["website"])
+
         print("Total Pages:", result["total_pages"])
+
         print("Total Words:", result["total_words"])
 
         for page in result["pages"]:
 
             print("\nTitle:", page["title"])
+
             print("URL:", page["url"])
+
             print("Words:", page["word_count"])
 
             print("\nContent Preview:")
+
             print(page["content"][:500])
 
     except Exception as error:
 
-        print(
-            "\nWebsite Crawling Error:",
-            error
-        )
+        print("\nWebsite Crawling Error:", error)
+
+    finally:
+
+        crawler.close()

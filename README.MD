@@ -1,36 +1,72 @@
-# Multi-Agent AI Research System
+# 🤖 Multi-Agent AI Research System
 
-An intelligent AI-powered research platform that automates web research, content analysis, fact-checking, summarization, and professional report generation using a multi-agent architecture.
+<p align="center">
+  <strong>An intelligent AI-powered research automation platform built with LangGraph, FastAPI, React, OpenRouter, and Tavily.</strong>
+</p>
 
-The system uses **LangGraph** to coordinate specialized AI agents, **OpenRouter** to access large language models, and **Tavily** to retrieve relevant information from the web. It provides a user-friendly React interface and a FastAPI backend for managing research workflows.
-
----
-
-## Overview
-
-Researching a topic manually often requires visiting multiple websites, collecting information, checking facts, organizing findings, and preparing reports.
-
-The Multi-Agent AI Research System simplifies this process by dividing the research workflow into specialized tasks handled by individual AI agents.
-
-Users can enter a research topic or provide a website URL. The system processes the information through a coordinated workflow and generates structured research reports in PDF and Word formats.
-
-## Key Features
-
-- **Multi-Agent Architecture:** Uses specialized AI agents to perform different research tasks.
-- **Automated Web Research:** Collects relevant information from the internet using Tavily.
-- **AI-Powered Analysis:** Analyzes collected information and identifies important findings.
-- **Fact Verification:** Performs an additional fact-checking stage to review research findings.
-- **Intelligent Summarization:** Generates clear and structured summaries.
-- **Website Research:** Crawls website content and processes information for research.
-- **PDF Report Generation:** Creates downloadable PDF research reports.
-- **Word Report Generation:** Generates editable Microsoft Word documents.
-- **Research History:** Stores previous research records using SQLite.
-- **Real-Time Progress Updates:** Supports streaming research progress through Server-Sent Events (SSE).
-- **Modern User Interface:** Provides a React-based interface for interacting with the research system.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11-blue?logo=python" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React">
+  <img src="https://img.shields.io/badge/LangGraph-Agent%20Workflow-purple" alt="LangGraph">
+  <img src="https://img.shields.io/badge/OpenRouter-LLM-orange" alt="OpenRouter">
+  <img src="https://img.shields.io/badge/Tavily-Web%20Research-green" alt="Tavily">
+  <img src="https://img.shields.io/badge/SQLite-Database-blue?logo=sqlite" alt="SQLite">
+</p>
 
 ---
 
-## How It Works
+## 📌 Overview
+
+The **Multi-Agent AI Research System** is an intelligent AI-powered platform designed to automate the complete research process.
+
+It uses multiple specialized AI agents to perform web research, content analysis, fact-checking, summarization, and professional report generation.
+
+The system uses **LangGraph** to coordinate specialized AI agents, **OpenRouter** to access large language models, and **Tavily** to retrieve relevant information from the web.
+
+Built with a React frontend and FastAPI backend, the platform allows users to enter a research topic or provide a website URL. The system processes the information through a coordinated workflow and generates structured research reports in downloadable PDF and Word formats.
+
+## ✨ Key Features
+
+- 🤖 **Multi-Agent Architecture:** Uses specialized AI agents to perform different research tasks.
+- 🔎 **Automated Web Research:** Collects relevant information from the internet using Tavily.
+- 🧠 **AI-Powered Analysis:** Analyzes collected information and identifies important findings.
+- ✅ **Fact Verification:** Performs an additional fact-checking stage to review research findings.
+- 📝 **Intelligent Summarization:** Generates clear and structured summaries.
+- 🌐 **Website Research:** Crawls website content and processes information for research.
+- 📄 **PDF Report Generation:** Creates downloadable PDF research reports.
+- 📝 **Word Report Generation:** Generates editable Microsoft Word documents.
+- 🗄️ **Research History:** Stores previous research records using SQLite.
+- ⚡ **Real-Time Progress Updates:** Supports streaming topic research progress through Server-Sent Events (SSE).
+- 🎨 **Modern User Interface:** Provides a React-based interface for interacting with the research system.
+
+---
+
+## 🖥️ Application Screenshots
+
+### 1. Main Dashboard
+
+![Main Dashboard](docs/images/dashboard.png)
+
+### 2. Research Workflow
+
+![Research Workflow](docs/images/research-workflow.png)
+
+### 3. Research Results
+
+![Research Results](docs/images/research-results.png)
+
+### 4. Generated Reports
+
+![Generated Reports](docs/images/generated-reports.png)
+
+### 5. Website Research
+
+![Website Research](docs/images/website_research_result.png)
+
+---
+
+## ⚙️ How It Works
 
 The system follows a sequential multi-agent workflow coordinated using LangGraph.
 
@@ -64,7 +100,26 @@ Generates professional research reports in PDF and Word formats.
 
 Stores research details and report information in an SQLite database for future access.
 
-### Workflow Architecture
+### 🔄 Workflow Architecture
+
+```mermaid
+flowchart TD
+    A[User Input] --> B[React Frontend]
+    B --> C[FastAPI Backend]
+    C --> D[LangGraph Workflow]
+    D --> E[Research Agent]
+    E --> F[Analysis Agent]
+    F --> G[Fact-Checking Agent]
+    G --> H[Summarization Agent]
+    H --> I[Report Generation]
+    I --> J[PDF Report]
+    I --> K[Word Report]
+    J --> L[SQLite Database]
+    K --> L
+    L --> M[Research History]
+```
+
+### Workflow Architecture - Text View
 
 ```text
              User Input
@@ -101,12 +156,12 @@ Stores research details and report information in an SQLite database for future 
            SQLite Database
                  |
                  v
-         Research History
+          Research History
 ```
 
 ---
 
-## Website Research Workflow
+## 🌐 Website Research Workflow
 
 The system also supports research based on website URLs.
 
@@ -120,13 +175,16 @@ The website research workflow follows these stages:
 6. Generates a structured summary.
 7. Creates PDF and Word research reports.
 
+The Source Explorer allows users to view the pages collected during website crawling, including page titles, URLs, and extracted word counts.
+
 This allows users to generate research reports based on website content without manually collecting information.
 
 ---
 
-## Technology Stack
+## 🛠️ Technology Stack
 
 ### Frontend
+
 - React 19
 - JavaScript
 - Vite 8
@@ -134,54 +192,60 @@ This allows users to generate research reports based on website content without 
 - CSS3
 
 ### Backend
+
 - Python 3.11
 - FastAPI
 - Uvicorn
 - Pydantic
 
 ### AI and Agent Framework
+
 - LangGraph
 - LangChain
 - OpenRouter
 - Large Language Models (LLMs)
 
 ### Research and Data Processing
+
 - Tavily Search API
 - Website Crawling
 - Python
 
 ### Report Generation
+
 - ReportLab (PDF)
 - python-docx (Word)
 
 ### Database
+
 - SQLite
 
 ### Development Tools
+
 - Visual Studio Code
 - Git
 - GitHub
-- Postman / Swagger UI
+- Swagger UI
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 Multi-Agent-AI-Research-System/
 │
 ├── backend/
 │   ├── agents/
-│   │   ├── research_agent.py
 │   │   ├── analysis_agent.py
+│   │   ├── docx_report_agent.py
 │   │   ├── fact_check_agent.py
-│   │   ├── summarization_agent.py
 │   │   ├── report_agent.py
-│   │   └── docx_report_agent.py
+│   │   ├── research_agent.py
+│   │   └── summarization_agent.py
 │   │
 │   ├── database/
-│   │   ├── db.py
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   └── db.py
 │   │
 │   ├── tools/
 │   │   └── website_crawler.py
@@ -195,7 +259,14 @@ Multi-Agent-AI-Research-System/
 │   └── test_tavily.py
 │
 ├── database/
-│   └── research_history.db
+│
+├── docs/
+│   └── images/
+│       ├── dashboard.png
+│       ├── generated-reports.png
+│       ├── research-results.png
+│       ├── research-workflow.png
+│       └── website_research_result.png
 │
 ├── frontend/
 │   ├── public/
@@ -213,11 +284,11 @@ Multi-Agent-AI-Research-System/
 └── README.md
 ```
 
-**Note:** Runtime-generated files such as database files, uploaded files, generated reports, environment variables, and virtual environments are excluded from Git tracking.
+**Note:** Runtime-generated files such as database files, uploaded files, generated reports, environment variables, and virtual environments are excluded from Git tracking. The folder structure above illustrates the project layout; runtime folders and local files may be created when the application runs.
 
 ---
 
-## Installation and Setup
+## 🚀 Installation and Setup
 
 Follow these steps to run the project locally.
 
@@ -234,7 +305,7 @@ Make sure the following tools are installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/sekar-rgb/Multi-Agent-AI-Research-System.git
 ```
 
 Navigate to the project directory:
@@ -343,7 +414,7 @@ The frontend and backend should both be running to use the complete application.
 
 ---
 
-## API Endpoints
+## 🔌 API Endpoints
 
 The FastAPI backend provides the following endpoints.
 
@@ -366,7 +437,7 @@ For request parameters and response details, refer to the interactive Swagger do
 
 ---
 
-## Database
+## 🗄️ Database
 
 The project uses SQLite to maintain research history.
 
@@ -385,7 +456,7 @@ Generated reports and database records are maintained locally.
 
 ---
 
-## Configuration and Security
+## 🔐 Configuration and Security
 
 - Store API credentials in the root `.env` file.
 - Do not commit API keys or passwords to GitHub.
@@ -397,7 +468,7 @@ Generated reports and database records are maintained locally.
 
 ---
 
-## Future Improvements
+## 🔮 Future Improvements
 
 Potential areas for future development include:
 
@@ -411,7 +482,7 @@ Potential areas for future development include:
 
 ---
 
-## Learning Outcomes
+## 🎓 Learning Outcomes
 
 This project demonstrates practical implementation of:
 
@@ -429,14 +500,18 @@ This project demonstrates practical implementation of:
 
 ---
 
-## Author
+## 👨‍💻 Author
 
-**Developed as an AI-powered research automation project.**
+**Developed by Sekar**
 
 GitHub: https://github.com/sekar-rgb
 
+Repository: https://github.com/sekar-rgb/Multi-Agent-AI-Research-System
+
 ---
 
-## License
-
-This project is available for educational and development purposes. Add an appropriate open-source license before distributing it under specific reuse permissions.
+<p align="center">
+  <strong>Multi-Agent AI Research System</strong>
+  <br>
+  Automating research through intelligent AI agents.
+</p>
