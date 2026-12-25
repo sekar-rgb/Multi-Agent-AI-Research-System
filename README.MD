@@ -1,28 +1,28 @@
 # 🤖 Multi-Agent AI Research System
 
-\<p align="center">
-&#x20; \<strong>An intelligent AI-powered research automation platform built with LangGraph, FastAPI, React, OpenRouter, and Tavily.\</strong>
-\</p>
+<p align="center">
+  <strong>An intelligent AI-powered research automation platform built with LangGraph, FastAPI, React, OpenRouter, and Tavily.</strong>
+</p>
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Python-3.11-blue?logo=python](https://img.shields.io/badge/Python-3.11-blue?logo=python)" alt="Python">
-&#x20; \<img src="[https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)" alt="FastAPI">
-&#x20; \<img src="[https://img.shields.io/badge/React-19-61DAFB?logo=react](https://img.shields.io/badge/React-19-61DAFB?logo=react)" alt="React">
-&#x20; \<img src="[https://img.shields.io/badge/LangGraph-Agent%20Workflow-purple](https://img.shields.io/badge/LangGraph-Agent%20Workflow-purple)" alt="LangGraph">
-&#x20; \<img src="[https://img.shields.io/badge/OpenRouter-LLM-orange](https://img.shields.io/badge/OpenRouter-LLM-orange)" alt="OpenRouter">
-&#x20; \<img src="[https://img.shields.io/badge/Tavily-Web%20Research-green](https://img.shields.io/badge/Tavily-Web%20Research-green)" alt="Tavily">
-&#x20; \<img src="[https://img.shields.io/badge/SQLite-Database-blue?logo=sqlite](https://img.shields.io/badge/SQLite-Database-blue?logo=sqlite)" alt="SQLite">
-\</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11-blue?logo=python" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React">
+  <img src="https://img.shields.io/badge/LangGraph-Agent%20Workflow-purple" alt="LangGraph">
+  <img src="https://img.shields.io/badge/OpenRouter-LLM-orange" alt="OpenRouter">
+  <img src="https://img.shields.io/badge/Tavily-Web%20Research-green" alt="Tavily">
+  <img src="https://img.shields.io/badge/SQLite-Database-blue?logo=sqlite" alt="SQLite">
+</p>
 
-\<p align="center">
-&#x20; \<a href="[https://multi-agent-ai-research-system-delta.vercel.app/](https://multi-agent-ai-research-system-delta.vercel.app/)">
-&#x20;   \<strong>🚀 Live Application\</strong>
-&#x20; \</a>
-&#x20; \&nbsp; | \&nbsp;
-&#x20; \<a href="[https://multi-agent-ai-research-system-6u6z.onrender.com/docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs)">
-&#x20;   \<strong>📚 API Documentation\</strong>
-&#x20; \</a>
-\</p>
+<p align="center">
+  <a href="https://multi-agent-ai-research-system-delta.vercel.app/">
+    <strong>🚀 Live Application</strong>
+  </a>
+  &nbsp; | &nbsp;
+  <a href="https://multi-agent-ai-research-system-6u6z.onrender.com/docs">
+    <strong>📚 API Documentation</strong>
+  </a>
+</p>
 
 ---
 
@@ -30,15 +30,12 @@
 
 The Multi-Agent AI Research System is deployed and accessible online.
 
-| Component         | Deployment      | Link                                                                                    |
-| ----------------- | --------------- | --------------------------------------------------------------------------------------- |
-| Frontend          | Vercel          | [Open Application](https://multi-agent-ai-research-system-delta.vercel.app/)            |
-| Backend           | Render          | [Backend API](https://multi-agent-ai-research-system-6u6z.onrender.com)                 |
-| API Documentation | FastAPI Swagger | [View API Docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs)          |
-| Health Check      | Render          | [Check Backend Status](https://multi-agent-ai-research-system-6u6z.onrender.com/health) |
-
-**Live Application:**
-[https://multi-agent-ai-research-system-delta.vercel.app/](https://multi-agent-ai-research-system-delta.vercel.app/)
+| Component | Deployment | Link |
+|---|---|---|
+| Frontend | Vercel | [Open Application](https://multi-agent-ai-research-system-delta.vercel.app/) |
+| Backend | Render | [Backend API](https://multi-agent-ai-research-system-6u6z.onrender.com) |
+| API Documentation | FastAPI Swagger | [View API Docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs) |
+| Health Check | Render | [Check Backend Status](https://multi-agent-ai-research-system-6u6z.onrender.com/health) |
 
 Users can access the application, submit research topics or website URLs, execute the multi-agent workflow, and download generated reports.
 
@@ -78,23 +75,23 @@ Built with a React frontend and FastAPI backend, the platform allows users to en
 
 ### 1. Main Dashboard
 
-
+![Main Dashboard](docs/images/dashboard.png)
 
 ### 2. Research Workflow
 
-
+![Research Workflow](docs/images/research-workflow.png)
 
 ### 3. Research Results
 
-
+![Research Results](docs/images/research-results.png)
 
 ### 4. Generated Reports
 
-
+![Generated Reports](docs/images/generated-reports.png)
 
 ### 5. Website Research
 
-
+![Website Research](docs/images/website_research_result.png)
 
 ---
 
@@ -141,46 +138,6 @@ flowchart TD
     J --> L[SQLite Database]
     K --> L
     L --> M[Research History]
-```
-
-### Workflow Architecture - Text View
-
-```text
-             User Input
-                 |
-                 v
-          React Frontend
-                 |
-                 v
-           FastAPI Backend
-                 |
-                 v
-          LangGraph Workflow
-                 |
-                 v
-           Research Agent
-                 |
-                 v
-           Analysis Agent
-                 |
-                 v
-         Fact-Checking Agent
-                 |
-                 v
-         Summarization Agent
-                 |
-                 v
-          Report Generation
-             /       \
-            v         v
-        PDF Report  Word Report
-             \       /
-                 |
-                 v
-          SQLite Database
-                 |
-                 v
-          Research History
 ```
 
 ---
@@ -231,7 +188,7 @@ The system automatically generates professional research documents after complet
 - Structured research content
 - Downloadable document
 
-Users can also access previous research reports through Research History.
+Users can also access previous research reports through Research History and download previously generated reports.
 
 ---
 
@@ -263,8 +220,8 @@ Users can also access previous research reports through Research History.
 
 - Tavily Search API
 - Website Crawling
-- Python
 - BeautifulSoup
+- Python
 
 ### Report Generation
 
@@ -415,8 +372,8 @@ Replace the placeholder values with your actual API credentials and model name.
 
 **API Services:**
 
-- OpenRouter: [https://openrouter.ai/](https://openrouter.ai/)
-- Tavily: [https://tavily.com/](https://tavily.com/)
+- [OpenRouter](https://openrouter.ai/)
+- [Tavily](https://tavily.com/)
 
 **Important:** Never upload your `.env` file or expose API keys on GitHub.
 
@@ -474,25 +431,23 @@ The frontend and backend should both be running to use the complete application.
 
 The FastAPI backend provides the following endpoints.
 
-| Method | Endpoint                                        | Description                         |
-| ------ | ----------------------------------------------- | ----------------------------------- |
-| GET    | `/`                                             | Root endpoint                       |
-| GET    | `/health`                                       | Health check                        |
-| POST   | `/research`                                     | Start topic-based research          |
-| POST   | `/research/stream`                              | Stream topic research progress      |
-| POST   | `/website-research`                             | Start website-based research        |
-| POST   | `/website-research/stream`                      | Stream website research progress    |
-| GET    | `/research-history`                             | Retrieve research history           |
-| GET    | `/research-history/{research_id}`               | Retrieve a specific research record |
-| DELETE | `/research-history/{research_id}`               | Delete a research record            |
-| GET    | `/research-history/{research_id}/download`      | Download PDF report                 |
-| GET    | `/research-history/{research_id}/download-docx` | Download Word report                |
-| GET    | `/download-report`                              | Download the latest PDF report      |
-| GET    | `/download-docx`                                | Download the latest Word report     |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Root endpoint |
+| GET | `/health` | Health check |
+| POST | `/research` | Start topic-based research |
+| POST | `/research/stream` | Stream topic research progress |
+| POST | `/website-research` | Start website-based research |
+| POST | `/website-research/stream` | Stream website research progress |
+| GET | `/research-history` | Retrieve research history |
+| GET | `/research-history/{research_id}` | Retrieve a specific research record |
+| DELETE | `/research-history/{research_id}` | Delete a research record |
+| GET | `/research-history/{research_id}/download` | Download PDF report |
+| GET | `/research-history/{research_id}/download-docx` | Download Word report |
+| GET | `/download-report` | Download the latest PDF report |
+| GET | `/download-docx` | Download the latest Word report |
 
-For request parameters and response details, refer to the interactive Swagger documentation:
-
-[https://multi-agent-ai-research-system-6u6z.onrender.com/docs](https://multi-agent-ai-research-system-6u6z.onrender.com/docs)
+For request parameters and response details, refer to the interactive [Swagger API Documentation](https://multi-agent-ai-research-system-6u6z.onrender.com/docs).
 
 ---
 
@@ -534,14 +489,14 @@ flowchart TD
 
 ### Deployment Services
 
-| Service          | Platform   |
-| ---------------- | ---------- |
-| Frontend Hosting | Vercel     |
-| Backend Hosting  | Render     |
-| API Framework    | FastAPI    |
-| Database         | SQLite     |
-| LLM Provider     | OpenRouter |
-| Web Research     | Tavily     |
+| Service | Platform |
+|---|---|
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+| API Framework | FastAPI |
+| Database | SQLite |
+| LLM Provider | OpenRouter |
+| Web Research | Tavily |
 
 ---
 
@@ -597,10 +552,18 @@ This project demonstrates practical implementation of:
 
 **Developed by Sekar**
 
-GitHub: [https://github.com/sekar-rgb](https://github.com/sekar-rgb)
+GitHub: [sekar-rgb](https://github.com/sekar-rgb)
 
-Repository: [https://github.com/sekar-rgb/Multi-Agent-AI-Research-System](https://github.com/sekar-rgb/Multi-Agent-AI-Research-System)
+Repository: [Multi-Agent-AI-Research-System](https://github.com/sekar-rgb/Multi-Agent-AI-Research-System)
 
 ---
 
-\<p align="center">   \<strong>🤖 Multi-Agent AI Research System\</strong>   \<br>   Automating research through intelligent AI agents.   \<br>\<br>   \<a href="[https://multi-agent-ai-research-system-delta.vercel.app/](https://multi-agent-ai-research-system-delta.vercel.app/)">     🚀 Explore the Live Application   \</a> \</p>
+<p align="center">
+  <strong>🤖 Multi-Agent AI Research System</strong>
+  <br>
+  Automating research through intelligent AI agents.
+  <br><br>
+  <a href="https://multi-agent-ai-research-system-delta.vercel.app/">
+    🚀 Explore the Live Application
+  </a>
+</p>
