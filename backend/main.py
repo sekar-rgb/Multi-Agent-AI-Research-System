@@ -68,7 +68,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "https://multi-agent-ai-research-system-delta.vercel.app",
+        "https://multi-agent-ai-research-system-efj3te30i-sekar-ai-projects.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -469,12 +471,10 @@ def process_website_research(
     if result.get("error"):
         raise RuntimeError(result["error"])
 
-    # Validate PDF
     report_file = validate_report_path(
         result.get("report_path")
     )
 
-    # Validate Word
     docx_file = validate_docx_path(
         result.get("docx_path")
     )
@@ -496,7 +496,6 @@ def process_website_research(
         print("URL:", source.get("url", ""))
         print("Words:", source.get("word_count", 0))
 
-    # Save research to SQLite
     research_id = save_research(
         research_type="website",
         title=result.get("website", website_url),
@@ -1049,7 +1048,7 @@ def download_history_docx(research_id: int):
 
         raise HTTPException(
             status_code=500,
-            detail="Unable to download this Word report."
+            detail="Unable to download this research report."
         )
 
 
